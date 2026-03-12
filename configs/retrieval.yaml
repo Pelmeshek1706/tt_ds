@@ -1,0 +1,23 @@
+retrieval:
+  primary_unit: article
+  dense_collection: czech-news-articles
+  chunk_collection: czech-news-chunks
+  dense_top_k: 20
+  rerank_top_k: 5
+  candidate_pool: 40
+  metadata_filter_fields:
+    - category
+    - category_unclean
+    - keywords
+    - date
+    - date_ts
+  query_router:
+    hybrid_keywords_threshold: 3
+    quoted_query_bias: true
+    multi_hop_markers:
+      - "a "
+      - "vs"
+      - "porovnej"
+      - "srovnej"
+      - "mezi"
+

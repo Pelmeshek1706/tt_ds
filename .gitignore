@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+data/raw/*.parquet
+data/processed/*.parquet
+data/eval/*.jsonl
+data/eval/reports/*.json
+data/eval/reports/*.csv
+tmp/
+

@@ -1,0 +1,8 @@
+models:
+  embedding: intfloat/multilingual-e5-large
+  sparse: null
+  reranker: BAAI/bge-reranker-v2-m3
+  agent: qwen2.5-1.5b-instruct
+  lmstudio_base_url: http://localhost:1234/v1
+  lmstudio_api_key: lm-studio
+

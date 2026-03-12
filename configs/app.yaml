@@ -1,0 +1,15 @@
+app:
+  name: news-retrieval-agent
+  environment: dev
+  top_k_retrieval: 20
+  top_k_rerank: 5
+  enable_hybrid: false
+  enable_chunks: true
+  default_eval_queries: 160
+paths:
+  data_dir: data
+  config_dir: configs
+chunking:
+  size_words: 380
+  overlap_words: 60
+
