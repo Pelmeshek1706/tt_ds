@@ -5,7 +5,7 @@ from src.common.settings import Settings, get_settings
 
 def experiment_tags(*, settings: Settings | None = None, extra: list[str] | None = None) -> list[str]:
     settings = settings or get_settings()
-    tags = [
+    tags = settings.langsmith_tags + [
         f"env:{settings.app_env}",
         f"embed:{settings.embedding_model}",
         f"reranker:{settings.reranker_model}",

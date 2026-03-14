@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import yaml
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -46,11 +46,12 @@ class Settings(BaseSettings):
     agent_temperature: float = 0.0
     agent_max_steps: int = 6
 
-    langfuse_enabled: bool = False
-    langfuse_public_key: str | None = None
-    langfuse_secret_key: str | None = None
-    langfuse_host: str | None = None
-    langfuse_project: str = "czech-news-retrieval"
+    langsmith_tracing: bool = False
+    langsmith_endpoint: str | None = None
+    langsmith_api_key: str | None = None
+    langsmith_workspace_id: str | None = None
+    langsmith_project: str = "czech-news-retrieval"
+    langsmith_tags: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     top_k_retrieval: int = 20
     top_k_rerank: int = 5
@@ -61,6 +62,17 @@ class Settings(BaseSettings):
     chunk_overlap_words: int = 60
 
     app_name: str = Field(default="news-retrieval-agent")
+
+    @field_validator("langsmith_tags", mode="before")
+    @classmethod
+    def _normalize_langsmith_tags(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            return [item.strip() for item in value.split(",") if item.strip()]
+        if isinstance(value, list):
+            return [str(item).strip() for item in value if str(item).strip()]
+        return [str(value).strip()]
 
     @property
     def raw_dataset_path(self) -> Path:

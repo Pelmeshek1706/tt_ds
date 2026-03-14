@@ -48,8 +48,21 @@ def multi_hit_recall(retrieved: list[str], supporting_doc_ids: set[str], k: int)
 def summarize_metrics(rows: list[dict[str, Any]]) -> dict[str, float]:
     if not rows:
         return {}
-    keys = [key for key in rows[0] if key not in {"query_id", "track"}]
-    return {key: round(sum(float(row[key]) for row in rows) / len(rows), 4) for key in keys}
+
+    excluded = {"query_id", "track", "mode", "query_type", "retrieval_level"}
+    metric_names = sorted(
+        {
+            key
+            for row in rows
+            for key, value in row.items()
+            if key not in excluded and isinstance(value, int | float)
+        }
+    )
+    summary: dict[str, float] = {}
+    for metric in metric_names:
+        values = [float(row[metric]) for row in rows if metric in row and isinstance(row[metric], int | float)]
+        summary[metric] = round(sum(values) / len(values), 4) if values else 0.0
+    return summary
 
 
 def metrics_by_track(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:

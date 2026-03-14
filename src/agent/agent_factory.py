@@ -7,12 +7,12 @@ from typing import Any
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_openai import ChatOpenAI
-from langfuse import get_client, observe
 
 from src.agent.policies import build_agent_middleware, build_agent_policy
 from src.agent.prompts import load_agent_system_prompt
 from src.agent.tools import build_agent_tools
 from src.common.settings import Settings, get_settings
+from src.observability.tracing import annotate_current_run, current_trace_info, traceable_operation
 from src.retrieval.retrievers import RetrievalService, get_retrieval_service
 from src.retrieval.schemas import AgentRequest, AgentResponse, AgentToolCall, SearchHit
 
@@ -115,7 +115,7 @@ class AgentService:
             trace_url=retrieval.trace_url,
         )
 
-    @observe(name="agent.answer", as_type="agent", capture_input=False, capture_output=False)
+    @traceable_operation(name="agent.answer", run_type="chain")
     def answer(self, request: AgentRequest) -> AgentResponse:
         policy = build_agent_policy(settings=self.settings)
         try:
@@ -149,15 +149,13 @@ class AgentService:
                 for hit in _extract_hits_from_tool_payload(_stringify_message_content(message.content)):
                     sources_by_doc_id.setdefault(hit.doc_id, hit)
 
-        langfuse = get_client()
-        trace_id = langfuse.get_current_trace_id()
-        trace_url = langfuse.get_trace_url()
-        langfuse.update_current_span(
+        trace_info = current_trace_info()
+        annotate_current_run(
             metadata={
                 "tool_calls": [record.name for record in tool_records],
                 "source_count": len(sources_by_doc_id),
             },
-            output={
+            outputs={
                 "answer_preview": _result_preview(final_answer),
                 "sources": list(sources_by_doc_id),
             },
@@ -168,10 +166,13 @@ class AgentService:
             answer=final_answer or self._fallback_response(request, reason="empty_response").answer,
             sources=list(sources_by_doc_id.values())[:5],
             tool_calls=tool_records if request.return_steps else [],
-            trace_id=trace_id,
-            trace_url=trace_url,
+            trace_id=trace_info["trace_id"],
+            trace_url=trace_info["trace_url"],
         )
-        langfuse.set_current_trace_io(input=request.model_dump(mode="json"), output=response.model_dump(mode="json"))
+        annotate_current_run(
+            metadata={"request": request.model_dump(mode="json")},
+            outputs={"response": response.model_dump(mode="json")},
+        )
         return response
 
 

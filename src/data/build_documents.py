@@ -4,6 +4,7 @@ from collections.abc import Iterable
 
 import pandas as pd
 from haystack import Document
+from numpy import generic, ndarray
 
 ARTICLE_META_FIELDS = [
     "doc_id",
@@ -29,12 +30,23 @@ CHUNK_META_FIELDS = ARTICLE_META_FIELDS + [
 
 
 def _row_to_meta(row: pd.Series, fields: Iterable[str]) -> dict[str, object]:
+    def to_jsonable(value: object) -> object:
+        if isinstance(value, dict):
+            return {str(key): to_jsonable(item) for key, item in value.items()}
+        if isinstance(value, ndarray):
+            return [to_jsonable(item) for item in value.tolist()]
+        if isinstance(value, generic):
+            return value.item()
+        if isinstance(value, (list, tuple, set)):
+            return [to_jsonable(item) for item in value]
+        return value
+
     meta: dict[str, object] = {}
     for field in fields:
         value = row.get(field)
-        if pd.isna(value) if not isinstance(value, list) else False:
+        if pd.isna(value) if not isinstance(value, (list, tuple, set, ndarray, dict)) else False:
             continue
-        meta[field] = value
+        meta[field] = to_jsonable(value)
     return meta
 
 

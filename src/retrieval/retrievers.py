@@ -7,13 +7,13 @@ from functools import cached_property, lru_cache
 
 from haystack import Document
 from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
-from langfuse import get_client, observe
 from qdrant_client.http import models
 
 from src.common.settings import Settings, get_settings
 from src.common.utils import normalize_whitespace
 from src.indexing.build_qdrant_index import create_document_store
 from src.indexing.sync_metadata import fetch_documents_by_doc_ids
+from src.observability.tracing import annotate_current_run, current_trace_info, traceable_operation
 from src.retrieval.haystack_pipelines import RetrievalPipelines
 from src.retrieval.query_router import route_search_mode
 from src.retrieval.schemas import SearchHit, SearchRequest, SearchResponse
@@ -273,7 +273,7 @@ class RetrievalService:
             top_k=top_k or self.settings.top_k_rerank,
         )["documents"]
         hits = self._documents_to_hits(reranked)
-        langfuse = get_client()
+        trace_info = current_trace_info()
         return SearchResponse(
             query=query,
             mode_requested="dense",
@@ -281,11 +281,11 @@ class RetrievalService:
             total_hits=len(hits),
             took_ms=(time.perf_counter() - started_at) * 1000,
             hits=hits,
-            trace_id=langfuse.get_current_trace_id(),
-            trace_url=langfuse.get_trace_url(),
+            trace_id=trace_info["trace_id"],
+            trace_url=trace_info["trace_url"],
         )
 
-    @observe(name="retrieval.search", as_type="retriever", capture_input=False, capture_output=False)
+    @traceable_operation(name="retrieval.search", run_type="retriever")
     def search(self, request: SearchRequest) -> SearchResponse:
         started_at = time.perf_counter()
         mode = route_search_mode(request, settings=self.settings)
@@ -304,12 +304,10 @@ class RetrievalService:
             documents = self._run_dense(request)
 
         hits = self._documents_to_hits(documents)
-        langfuse = get_client()
-        trace_id = langfuse.get_current_trace_id()
-        trace_url = langfuse.get_trace_url()
-        langfuse.update_current_span(
+        trace_info = current_trace_info()
+        annotate_current_run(
             metadata={"mode": mode, "result_count": len(hits)},
-            output={"doc_ids": [hit.doc_id for hit in hits]},
+            outputs={"doc_ids": [hit.doc_id for hit in hits]},
         )
 
         response = SearchResponse(
@@ -319,8 +317,8 @@ class RetrievalService:
             total_hits=len(hits),
             took_ms=(time.perf_counter() - started_at) * 1000,
             hits=hits,
-            trace_id=trace_id,
-            trace_url=trace_url,
+            trace_id=trace_info["trace_id"],
+            trace_url=trace_info["trace_url"],
             debug={
                 "filters_requested": bool(
                     request.category
@@ -332,7 +330,10 @@ class RetrievalService:
             if request.return_debug
             else {},
         )
-        langfuse.set_current_trace_io(input=request.model_dump(mode="json"), output=response.model_dump(mode="json"))
+        annotate_current_run(
+            metadata={"request": request.model_dump(mode="json")},
+            outputs={"response": response.model_dump(mode="json")},
+        )
         return response
 
     def search_keyword(self, query: str, *, top_k: int | None = None) -> SearchResponse:

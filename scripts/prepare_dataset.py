@@ -26,7 +26,12 @@ def main(limit: int | None = None, total_queries: int | None = None) -> None:
     chunks = build_chunks_frame(articles, settings=settings)
     chunks.to_parquet(settings.processed_chunks_path, index=False)
 
-    build_and_save_eval_dataset(articles, settings=settings, total_queries=total_queries)
+    build_and_save_eval_dataset(
+        articles,
+        chunks=chunks,
+        settings=settings,
+        total_queries=total_queries,
+    )
 
 
 if __name__ == "__main__":

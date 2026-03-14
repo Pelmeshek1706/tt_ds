@@ -6,11 +6,11 @@ from src.api.routes_agent import router as agent_router
 from src.api.routes_retrieval import router as retrieval_router
 from src.common.logging import setup_logging
 from src.common.settings import get_settings
-from src.observability.langfuse_setup import get_langfuse_client
+from src.observability.langsmith_setup import get_langsmith_client
 
 settings = get_settings()
 setup_logging(settings.log_level)
-get_langfuse_client(settings=settings)
+get_langsmith_client()
 
 app = FastAPI(
     title="News Retrieval Agent",

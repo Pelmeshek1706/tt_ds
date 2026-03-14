@@ -1,13 +1,13 @@
 # News Retrieval Agent
 
-Retrieval-first Czech news search system over [`simecek/czech_news`](https://huggingface.co/datasets/simecek/czech_news) built with FastAPI, Haystack, Qdrant, sentence-transformers, LangChain, Langfuse, and a local LM Studio-served `qwen2.5-1.5b-instruct` agent.
+Retrieval-first Czech news search system over [`simecek/czech_news`](https://huggingface.co/datasets/simecek/czech_news) built with FastAPI, Haystack, Qdrant, sentence-transformers, LangChain, LangSmith, and a local LM Studio-served `qwen2.5-1.5b-instruct` agent.
 
 The project follows the structure and constraints from `README_DEV.md` and the task PDF:
 
 - retrieval baseline first
 - transparent offline evaluation
 - agent as a thin orchestration layer over retrieval tools
-- Langfuse as observability, prompt, and experiment infrastructure
+- LangSmith as observability and evaluation infrastructure
 
 ## What Is Implemented
 
@@ -19,7 +19,7 @@ The project follows the structure and constraints from `README_DEV.md` and the t
 - LM Studio-compatible local model wiring via `ChatOpenAI(base_url=...)`
 - Offline query/qrels generation and retrieval/agent evaluation scripts
 - FastAPI endpoints for search and eval
-- Langfuse tracing and dataset export hooks
+- LangSmith tracing and dataset export hooks
 
 ## Why This Design
 
@@ -29,7 +29,7 @@ This implementation follows current best practice for small-to-medium local RAG/
 - Keep retrieval logic deterministic and measurable in Haystack/Qdrant.
 - Use retrieve-then-rerank instead of letting the agent improvise search.
 - Make the agent choose tools, not re-implement retrieval.
-- Keep Langfuse outside business logic and use it for traces, prompt versions, datasets, and experiment runs.
+- Keep LangSmith outside business logic and use it for traces, datasets, and evaluation workflows.
 
 ## Architecture
 
@@ -46,7 +46,7 @@ flowchart LR
     H --> I["Cross-encoder reranker"]
     J["LangChain agent\nQwen via LM Studio"] --> K["Thin retrieval tools"]
     K --> H
-    G --> L["Langfuse tracing"]
+    G --> L["LangSmith tracing"]
     J --> L
     M["Offline eval"] --> H
     M --> J
@@ -71,9 +71,9 @@ flowchart TB
     API --> Agent["LangChain agent"]
     Agent --> LMStudio["LM Studio local server\nqwen2.5-1.5b-instruct"]
     Agent --> Router
-    API --> Langfuse["Langfuse"]
+    API --> LangSmith["LangSmith"]
     Batch["Batch jobs\nprepare/index/eval"] --> Qdrant
-    Batch --> Langfuse
+    Batch --> LangSmith
     Batch --> Artifacts["Parquet + JSONL + reports"]
 ```
 
@@ -176,6 +176,7 @@ uv run python scripts/index_corpus.py
 
 ```bash
 uv run python scripts/run_eval.py
+uv run python scripts/run_track_benchmark.py
 uv run python scripts/run_agent_eval.py
 ```
 
@@ -227,25 +228,38 @@ Metrics currently computed:
 - nDCG@10
 - Precision@5
 - Multi-hit recall@10
+- FilterCompliance@10
+- ChunkRecall@10
+- SupportDocRecall@10
+- AllSupportDocsFound@10
 - Agent tool-selection accuracy
 - Agent success rate
 - Agent average tool calls
 - Agent latency
 
-## Langfuse
+## LangSmith
 
-If Langfuse credentials are configured, the project can:
+If LangSmith credentials are configured, the project can:
 
 - trace retrieval and agent runs
-- create prompts
 - export eval datasets
-- run experiment batches
+- attach metadata and tags to runs
+- support dataset-driven evaluation workflows
 
 Main integration points:
 
-- `src/observability/langfuse_setup.py`
+- `src/observability/langsmith_setup.py`
 - `src/observability/tracing.py`
-- `src/eval/export_langfuse_dataset.py`
+- `src/eval/export_langsmith_dataset.py`
+
+Expected environment variables:
+
+- `LANGSMITH_TRACING=true`
+- `LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com`
+- `LANGSMITH_API_KEY=...`
+- `LANGSMITH_WORKSPACE_ID=...`
+- `LANGSMITH_PROJECT=...`
+- `LANGSMITH_TAGS=local,haystack,qdrant`
 
 ## What Was Verified Locally
 
@@ -258,14 +272,14 @@ Main integration points:
 
 - Qdrant service for end-to-end indexing and search
 - LM Studio local server with `qwen2.5-1.5b-instruct`
-- Optional Langfuse credentials/server for traces and experiments
+- Optional LangSmith credentials for traces and dataset export
 - Optional sparse model if you want true hybrid retrieval enabled
 
 ## Limitations
 
 - The generated eval set is synthetic and should be extended with manually curated queries before claiming production-level quality.
 - Hybrid retrieval is optional because sparse model choice for Czech can vary and should be validated empirically.
-- Agent eval is retrieval-centric; judge-based answer scoring in Langfuse is wired only as the next step, not hardcoded into the runtime.
+- Agent eval is retrieval-centric; judge-based answer scoring in LangSmith is the next step, not hardcoded into the runtime.
 - End-to-end retrieval quality depends on the embedding/reranker models you choose locally and their hardware budget.
 
 ## Docs Used
@@ -279,4 +293,5 @@ Implementation decisions were aligned with the latest official docs and primary 
 - [Sentence Transformers retrieve-rerank pattern](https://www.sbert.net/examples/applications/retrieve_rerank/README.html)
 - [LangChain `create_agent`](https://docs.langchain.com/oss/python/langchain/agents)
 - [LM Studio OpenAI-compatible local server](https://lmstudio.ai/docs/app/api/openai)
-- [Langfuse Python SDK, datasets, prompts, and experiments](https://langfuse.com/docs)
+- [LangSmith observability docs](https://docs.langchain.com/langsmith/observability-quickstart)
+- [LangSmith datasets and evaluation docs](https://docs.langchain.com/langsmith/evaluation)
