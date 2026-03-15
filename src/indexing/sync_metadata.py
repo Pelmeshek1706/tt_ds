@@ -4,6 +4,8 @@ from haystack import Document
 from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
 from qdrant_client.http import models
 
+from src.common.qdrant import meta_payload_field
+
 
 def fetch_documents_by_doc_ids(
     document_store: QdrantDocumentStore,
@@ -14,7 +16,7 @@ def fetch_documents_by_doc_ids(
     filters = models.Filter(
         must=[
             models.FieldCondition(
-                key="doc_id",
+                key=meta_payload_field("doc_id"),
                 match=models.MatchAny(any=doc_ids),
             )
         ]

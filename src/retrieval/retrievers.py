@@ -10,6 +10,7 @@ from haystack import Document
 from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
 from qdrant_client.http import models
 
+from src.common.qdrant import meta_payload_field
 from src.common.settings import Settings, get_settings
 from src.common.utils import normalize_whitespace
 from src.data.build_documents import build_article_documents, build_chunk_documents
@@ -41,15 +42,15 @@ def _build_filters(
     if request.category is not None:
         if isinstance(request.category, int) or str(request.category).isdigit():
             must.append(
-                models.FieldCondition(
-                    key="category",
+                    models.FieldCondition(
+                    key=meta_payload_field("category"),
                     match=models.MatchValue(value=int(request.category)),
                 )
             )
         else:
             must.append(
-                models.FieldCondition(
-                    key="category_unclean",
+                    models.FieldCondition(
+                    key=meta_payload_field("category_unclean"),
                     match=models.MatchValue(value=str(request.category)),
                 )
             )
@@ -57,7 +58,7 @@ def _build_filters(
     if request.keywords:
         must.append(
             models.FieldCondition(
-                key="keywords",
+                key=meta_payload_field("keywords"),
                 match=models.MatchAny(any=request.keywords),
             )
         )
@@ -65,7 +66,7 @@ def _build_filters(
     if request.parent_doc_ids:
         must.append(
             models.FieldCondition(
-                key="parent_doc_id",
+                key=meta_payload_field("parent_doc_id"),
                 match=models.MatchAny(any=request.parent_doc_ids),
             )
         )
@@ -83,7 +84,7 @@ def _build_filters(
         )
         must.append(
             models.FieldCondition(
-                key="date_ts",
+                key=meta_payload_field("date_ts"),
                 range=models.Range(
                     gte=gte,
                     lte=lte,
@@ -94,15 +95,15 @@ def _build_filters(
     if search_text:
         if search_text.startswith('"') and search_text.endswith('"'):
             must.append(
-                models.FieldCondition(
-                    key="search_text",
+                    models.FieldCondition(
+                    key=meta_payload_field("search_text"),
                     match=models.MatchPhrase(phrase=search_text.strip('"')),
                 )
             )
         else:
             must.append(
-                models.FieldCondition(
-                    key="search_text",
+                    models.FieldCondition(
+                    key=meta_payload_field("search_text"),
                     match=models.MatchText(text=search_text),
                 )
             )

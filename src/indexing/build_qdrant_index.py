@@ -6,6 +6,7 @@ from haystack.utils import Secret
 from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
 from qdrant_client.http import models
 
+from src.common.qdrant import meta_payload_field
 from src.common.settings import Settings, get_settings
 from src.indexing.embed_documents import infer_embedding_dim
 
@@ -15,11 +16,11 @@ def build_payload_indexes() -> list[dict[str, object]]:
 
     return [
         {
-            "field_name": "doc_id",
+            "field_name": meta_payload_field("doc_id"),
             "field_schema": models.KeywordIndexParams(type=models.KeywordIndexType.KEYWORD),
         },
         {
-            "field_name": "category",
+            "field_name": meta_payload_field("category"),
             "field_schema": models.IntegerIndexParams(
                 type=models.IntegerIndexType.INTEGER,
                 lookup=True,
@@ -27,15 +28,15 @@ def build_payload_indexes() -> list[dict[str, object]]:
             ),
         },
         {
-            "field_name": "category_unclean",
+            "field_name": meta_payload_field("category_unclean"),
             "field_schema": models.KeywordIndexParams(type=models.KeywordIndexType.KEYWORD),
         },
         {
-            "field_name": "keywords",
+            "field_name": meta_payload_field("keywords"),
             "field_schema": models.KeywordIndexParams(type=models.KeywordIndexType.KEYWORD),
         },
         {
-            "field_name": "date_ts",
+            "field_name": meta_payload_field("date_ts"),
             "field_schema": models.IntegerIndexParams(
                 type=models.IntegerIndexType.INTEGER,
                 lookup=True,
@@ -43,17 +44,21 @@ def build_payload_indexes() -> list[dict[str, object]]:
             ),
         },
         {
-            "field_name": "source_domain",
+            "field_name": meta_payload_field("source_domain"),
             "field_schema": models.KeywordIndexParams(type=models.KeywordIndexType.KEYWORD),
         },
         {
-            "field_name": "search_text",
+            "field_name": meta_payload_field("search_text"),
             "field_schema": models.TextIndexParams(
                 type=models.TextIndexType.TEXT,
                 tokenizer=models.TokenizerType.MULTILINGUAL,
                 min_token_len=2,
                 lowercase=True,
             ),
+        },
+        {
+            "field_name": meta_payload_field("parent_doc_id"),
+            "field_schema": models.KeywordIndexParams(type=models.KeywordIndexType.KEYWORD),
         },
     ]
 

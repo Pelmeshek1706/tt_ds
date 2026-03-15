@@ -23,12 +23,9 @@ It answers four questions:
 
 ### What needed improvement
 
-- The repository had no public function/class docstrings in core modules. The public pipeline entry points are now documented directly in code.
-- `README_DEV.md` was missing from the repository, so implementation rationale lived only implicitly in the code and partially in `README.md`.
-- The benchmark already shows visible gaps:
-  - Track `C` is currently failing for dense/hybrid/chunk/auto in the latest snapshot.
-  - Track `D` is still weak and evidence recall is low.
-  - `hybrid` does not yet outperform `bm25` in the current setup.
+- Public entry points are now documented, but helper-layer docstring coverage is still incomplete.
+- The benchmark is now balanced and materially more informative, but it still exposes a clear gap between article-level retrieval quality and multi-hop evidence retrieval quality.
+- `bm25` remains the strongest overall baseline, which means dense/hybrid retrieval is functional but not yet fully tuned for this corpus.
 
 ## Current Design vs Original Brief
 
@@ -315,7 +312,12 @@ flowchart TB
 
 ## Current Benchmark Reading
 
-The latest balanced benchmark snapshot is:
+The latest balanced benchmark snapshot comes from:
+
+- `data/eval/reports/retrieval_benchmark_20260315_134655.json`
+- `data/eval/reports/retrieval_benchmark_20260315_134655.md`
+
+Benchmark summary:
 
 - `96` queries total
 - `434` qrels total
@@ -323,108 +325,153 @@ The latest balanced benchmark snapshot is:
 - `217` article-level qrels
 - `217` chunk-level qrels
 
-The most important current signals are:
+### Latest results
 
-- `bm25` is the strongest baseline overall.
-- `dense` and `hybrid` are currently underperforming on this corpus and benchmark.
-- `Track C` is currently broken for dense/hybrid/chunk/auto in the latest snapshot.
-- `Track D` still has weak evidence recall even when the lexical baseline recovers some support documents.
+#### `bm25`
+
+| Track | Metrics |
+| --- | --- |
+| A | `MRR=0.9132`, `Recall@10=0.5069`, `nDCG@10=0.6589` |
+| B | `MRR=0.8056`, `Recall@10=0.4444`, `nDCG@10=0.5968` |
+| C | `FilterCompliance@10=1.0000`, `MRR=0.9792`, `Recall@10=1.0000`, `nDCG@10=0.9783` |
+| D | `AllSupportDocsFound@10=0.3333`, `ChunkRecall@10=0.0000`, `MRR=0.4000`, `SupportDocRecall@10=0.5208` |
+| overall | `AllSupportDocsFound@10=0.3333`, `ChunkRecall@10=0.0000`, `FilterCompliance@10=1.0000`, `MRR=0.7745`, `Recall@10=0.6505`, `SupportDocRecall@10=0.5208`, `nDCG@10=0.7447` |
+
+#### `dense`
+
+| Track | Metrics |
+| --- | --- |
+| A | `MRR=0.8274`, `Recall@10=0.4236`, `nDCG@10=0.5964` |
+| B | `MRR=0.7118`, `Recall@10=0.3472`, `nDCG@10=0.5077` |
+| C | `FilterCompliance@10=1.0000`, `MRR=0.9146`, `Recall@10=1.0000`, `nDCG@10=0.9273` |
+| D | `AllSupportDocsFound@10=0.0417`, `ChunkRecall@10=0.0000`, `MRR=0.1685`, `SupportDocRecall@10=0.1667` |
+| overall | `AllSupportDocsFound@10=0.0417`, `ChunkRecall@10=0.0000`, `FilterCompliance@10=1.0000`, `MRR=0.6556`, `Recall@10=0.5903`, `SupportDocRecall@10=0.1667`, `nDCG@10=0.6772` |
+
+#### `hybrid`
+
+| Track | Metrics |
+| --- | --- |
+| A | `MRR=0.9125`, `Recall@10=0.4236`, `nDCG@10=0.6346` |
+| B | `MRR=0.8201`, `Recall@10=0.4861`, `nDCG@10=0.6062` |
+| C | `FilterCompliance@10=1.0000`, `MRR=0.9146`, `Recall@10=1.0000`, `nDCG@10=0.9273` |
+| D | `AllSupportDocsFound@10=0.1250`, `ChunkRecall@10=0.0000`, `MRR=0.2174`, `SupportDocRecall@10=0.2917` |
+| overall | `AllSupportDocsFound@10=0.1250`, `ChunkRecall@10=0.0000`, `FilterCompliance@10=1.0000`, `MRR=0.7162`, `Recall@10=0.6366`, `SupportDocRecall@10=0.2917`, `nDCG@10=0.7227` |
+
+#### `chunk`
+
+| Track | Metrics |
+| --- | --- |
+| A | `MRR=0.8344`, `Recall@10=0.4097`, `nDCG@10=0.5948` |
+| B | `MRR=0.7049`, `Recall@10=0.3472`, `nDCG@10=0.5032` |
+| C | `FilterCompliance@10=1.0000`, `MRR=0.9688`, `Recall@10=0.9792`, `nDCG@10=0.9551` |
+| D | `AllSupportDocsFound@10=0.0417`, `ChunkRecall@10=0.0833`, `MRR=0.1344`, `SupportDocRecall@10=0.1458` |
+| overall | `AllSupportDocsFound@10=0.0417`, `ChunkRecall@10=0.0833`, `FilterCompliance@10=1.0000`, `MRR=0.6606`, `Recall@10=0.5787`, `SupportDocRecall@10=0.1458`, `nDCG@10=0.6844` |
+
+#### `auto`
+
+| Track | Metrics |
+| --- | --- |
+| A | `MRR=0.9132`, `Recall@10=0.5069`, `nDCG@10=0.6589` |
+| B | `MRR=0.8201`, `Recall@10=0.4861`, `nDCG@10=0.6062` |
+| C | `FilterCompliance@10=1.0000`, `MRR=0.9146`, `Recall@10=1.0000`, `nDCG@10=0.9273` |
+| D | `AllSupportDocsFound@10=0.2083`, `ChunkRecall@10=0.2708`, `MRR=0.2410`, `SupportDocRecall@10=0.3333` |
+| overall | `AllSupportDocsFound@10=0.2083`, `ChunkRecall@10=0.2708`, `FilterCompliance@10=1.0000`, `MRR=0.7222`, `Recall@10=0.6644`, `SupportDocRecall@10=0.3333`, `nDCG@10=0.7308` |
+
+### Interpretation
+
+- `bm25` remains the strongest overall baseline and still dominates lexical, metadata-aware, and article-level retrieval quality.
+- `Track C` is no longer broken. The metadata-aware Qdrant path is now functional: all modes achieve `FilterCompliance@10=1.0`, and dense/hybrid now retrieve filtered candidates correctly.
+- `hybrid` is now meaningfully useful on `B`: it is the best explicit mode for semantic/paraphrase retrieval and slightly improves the overall score over dense-only retrieval.
+- `auto` is now the best practical serving mode because it combines strong `A/B/C` behavior with the best current `D` performance.
+- `Track D` remains the primary quality bottleneck. Even after the metadata fix, evidence coverage is still materially below article-level retrieval quality.
 
 ## Known Problems
 
-### 1. Docstring coverage is still incomplete
+### 1. Track D remains the weakest part of the system
 
-The public core pipeline entry points are now documented, but helper utilities and a part of the evaluation/agent layer still rely mostly on naming rather than explicit API docstrings.
+The hardest remaining problem is multi-hop evidence retrieval. `auto` is clearly better than explicit `dense`, `hybrid`, or `chunk`, but evidence coverage is still low compared with article-level retrieval:
 
-**Impact**
+- `auto`: `ChunkRecall@10=0.2708`, `SupportDocRecall@10=0.3333`
+- `hybrid`: `ChunkRecall@10=0.0000`, `SupportDocRecall@10=0.2917`
+- `chunk`: `ChunkRecall@10=0.0833`, `SupportDocRecall@10=0.1458`
 
-- Slower onboarding
-- Harder architecture review
-- More fragile handoffs between data, retrieval, and agent workstreams
+**Why this matters**
 
-### 2. Track C currently fails outside BM25
+- multi-document compare/explain questions still receive incomplete evidence,
+- the agent has a thinner evidence base than the benchmark suggests at article level,
+- document retrieval quality is already decent, but evidence extraction quality is lagging behind.
 
-Latest benchmark shows `FilterCompliance@10 = 0` and zero ranking metrics for dense/hybrid/chunk/auto on Track `C`.
+### 2. BM25 is still the strongest overall retriever
 
-**Likely causes**
+This is not a bug, but it is a signal that dense/sparse fusion and reranking are not yet fully exploiting their theoretical advantage.
 
-- metadata-aware routing is not strong enough,
-- filter application and retrieval candidate generation are too brittle,
-- category/date matching may be too strict for the dense/hybrid candidate stage.
+**Evidence**
 
-**Impact**
+- `bm25 overall MRR=0.7745`
+- `hybrid overall MRR=0.7162`
+- `auto overall MRR=0.7222`
 
-- metadata-aware retrieval is not production-ready,
-- `auto` mode is not reliable for constrained enterprise-style queries.
+**Why this matters**
 
-### 3. Track D evidence retrieval is still weak
+- the lexical baseline is excellent, but the retrieval stack is intended to support harder semantic and multi-hop tasks,
+- if hybrid does not consistently beat BM25, the system is leaving recall and ranking gains on the table for semantically phrased queries.
 
-Current chunk-level evidence recall is low. The multi-hop path is architecturally correct, but still under-tuned.
+### 3. Hybrid is better than dense, but still not tuned aggressively enough
 
-**Likely causes**
+Hybrid is now clearly useful, especially on Track `B`, but it is still a conservative configuration:
 
-- chunk retrieval under parent restrictions is brittle,
-- candidate depth is still insufficient for evidence-heavy queries,
-- parent filtering and payload indexing need one more pass,
-- dense/hybrid chunk retrieval is weaker than lexical retrieval in some cases.
+- the dense encoder is a smaller local model,
+- sparse+dense fusion depth is still moderate,
+- reranking depth is intentionally capped for local hardware,
+- the reranker is a memory-friendly compromise rather than a quality-maximal multilingual cross-encoder.
 
-**Impact**
+### 4. Docstring coverage is better, but not complete
 
-- compare/summarize queries may return partial evidence,
-- the agent may have too little evidence for synthesis.
-
-### 4. Hybrid is not yet beating BM25
-
-This is not inherently wrong, but it means the current sparse+dense configuration is not yet tuned enough to justify itself as the default best path.
-
-**Likely causes**
-
-- current dense model is a smaller operational compromise,
-- sparse+dense fusion depth is conservative,
-- reranker is memory-friendly rather than quality-maximal.
+The public pipeline entry points are documented, but helper utilities and part of the evaluation/agent layer still depend more on naming conventions than on explicit API-level documentation.
 
 ## Improvement Roadmap
 
-### Priority 1 — Fix metadata-aware retrieval
+### Priority 1 — Strengthen Track D with document-first evidence retrieval
 
 **What to do**
 
-- Build a dedicated metadata-aware retrieval branch instead of treating Track `C` as a generic semantic query.
-- Validate filter semantics end to end for:
-  - `category`
-  - `category_unclean`
-  - `date_ts`
-- Run filtered candidate retrieval first, then rerank only the filtered candidate pool.
+- Keep the current article-first stage, but make the chunk stage stricter and richer:
+  - retrieve parent articles first,
+  - run chunk retrieval only inside those parents,
+  - rerank chunks with a larger candidate pool,
+  - cap the number of chunks per parent,
+  - add a lexical fallback when filtered dense/hybrid chunk retrieval returns too few candidates.
 
 **Expected result**
 
-- High gain on Track `C`
-- Better `auto` performance
-- Higher `FilterCompliance@10`
-
-### Priority 2 — Stabilize multi-hop chunk retrieval
-
-**What to do**
-
-- Audit chunk parent filtering in the chunk collection.
-- Ensure the parent filter field is indexed and consistently referenced.
-- Add a fallback lexical chunk stage when filtered dense/hybrid chunk retrieval returns no candidates.
-- Increase chunk candidate depth for Track `D`.
-
-**Expected result**
-
+- High gain on `ChunkRecall@10`
 - High gain on `SupportDocRecall@10`
 - High gain on `AllSupportDocsFound@10`
-- Medium gain on agent evidence quality
+- Better agent answer grounding on compare/explain queries
 
-### Priority 3 — Improve reranking quality
+### Priority 2 — Add parent-aware diversification and grouping for chunk retrieval
 
 **What to do**
 
-- On stronger hardware, move back to a higher-quality multilingual reranker such as `BAAI/bge-reranker-v2-m3`.
-- Increase rerank depth:
+- Enforce stronger diversity in chunk ranking so one parent article cannot dominate the top evidence list.
+- Prefer grouped or capped evidence per `parent_doc_id`.
+- Tune candidate depth separately for article and chunk stages instead of sharing one generic rerank depth.
+
+**Expected result**
+
+- Medium-to-high gain on `D`
+- More stable evidence sets for the agent
+- Less duplication in retrieved chunk lists
+
+### Priority 3 — Increase reranking strength
+
+**What to do**
+
+- On stronger hardware, move to a stronger multilingual reranker such as `BAAI/bge-reranker-v2-m3`.
+- Increase rerank depth asymmetrically:
   - articles: `50-100`
   - chunks: `100+`
+- Keep the current lightweight reranker as the local-development default if Apple Silicon memory remains the constraint.
 
 **Expected result**
 
@@ -432,32 +479,50 @@ This is not inherently wrong, but it means the current sparse+dense configuratio
 - Medium gain on Track `B`
 - Medium gain on Track `D`
 
-### Priority 4 — Tune hybrid fusion
+### Priority 4 — Tune hybrid retrieval and sparse fusion
 
 **What to do**
 
 - Increase candidate depth before reranking.
 - Compare the current sparse encoder with stronger multilingual sparse or multi-representation alternatives.
-- Only introduce a separate lexical backend if the operational complexity is justified.
+- Test whether the sparse model should remain `opensearch-project/opensearch-neural-sparse-encoding-multilingual-v1` or move to a stronger but heavier alternative.
+- Keep the separate lexical backend optional; current BM25 is already a strong baseline.
 
 **Expected result**
 
 - Medium gain on `B`
-- Medium gain on `C`
-- Better overall robustness than dense-only
+- Small-to-medium gain on `A`
+- Better robustness for semantically phrased queries without losing lexical precision
 
-### Priority 5 — Raise code-level maintainability
+### Priority 5 — Improve routing policy
+
+**What to do**
+
+- Continue using `auto` as the default serving path, but make routing more explicit:
+  - short lexical query -> `bm25`
+  - semantic/paraphrase query -> `hybrid`
+  - metadata-heavy query -> filtered `hybrid`
+  - compare/aggregation query -> `multi_hop`
+- Add regression tests that verify expected routing behavior per track.
+
+**Expected result**
+
+- Better consistency between benchmark design and runtime behavior
+- Small but reliable overall gain without changing the full architecture
+
+### Priority 6 — Finish documentation and engineering guardrails
 
 **What to do**
 
 - Extend docstrings to remaining public helpers.
-- Add `mypy` or `pyright` to catch type drift between eval JSONL payloads and Pydantic models.
-- Add one architecture smoke test per retrieval mode.
+- Add `mypy` or `pyright` to catch schema/type drift between JSONL benchmark payloads and runtime models.
+- Add one smoke test per retrieval mode and one end-to-end benchmark sanity check.
 
 **Expected result**
 
 - Lower maintenance risk
-- Easier handoff between retrieval, evaluation, and API work
+- Easier review and onboarding
+- Faster iteration on retrieval changes without silent regressions
 
 ## Sources and Technical References
 
