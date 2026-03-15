@@ -2,7 +2,7 @@
 
 Retrieval-first Czech news search system over [`simecek/czech_news`](https://huggingface.co/datasets/simecek/czech_news) built with FastAPI, Haystack, Qdrant, sentence-transformers, LangChain, LangSmith, and a local LM Studio-served `qwen2.5-1.5b-instruct` agent.
 
-Developer-facing architecture notes, pipeline diagrams, and implementation review live in [`README_DEV.md`](README_DEV.md). For a simpler walkthrough of what was implemented, see the solution presentation [`Czech_News_Agent.pdf`](Czech_News_Agent.pdf), which explains the delivered system in plain language.
+Developer-facing architecture notes, pipeline diagrams, and implementation review live in [`README_DEV.md`](README_DEV.md). For a simpler walkthrough of what was implemented, see the solution presentation [`Czech_News_Agent.pdf`](Czech_News_Agent.pdf), which explains the delivered system in plain language. A quick manual smoke test can also be reviewed in the notebook [`output/jupyter-notebook/czech-news-retrieval-pipeline-walkthrough.ipynb`](output/jupyter-notebook/czech-news-retrieval-pipeline-walkthrough.ipynb).
 
 The retrieval stack is now explicitly multi-path:
 
