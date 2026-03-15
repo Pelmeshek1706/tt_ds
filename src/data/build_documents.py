@@ -51,6 +51,8 @@ def _row_to_meta(row: pd.Series, fields: Iterable[str]) -> dict[str, object]:
 
 
 def build_article_documents(dataframe: pd.DataFrame) -> list[Document]:
+    """Convert normalized article rows into Haystack documents for article retrieval."""
+
     documents: list[Document] = []
     for _, row in dataframe.iterrows():
         documents.append(
@@ -64,6 +66,8 @@ def build_article_documents(dataframe: pd.DataFrame) -> list[Document]:
 
 
 def build_chunk_documents(dataframe: pd.DataFrame) -> list[Document]:
+    """Convert chunk rows into Haystack documents for evidence-level retrieval."""
+
     documents: list[Document] = []
     for _, row in dataframe.iterrows():
         documents.append(

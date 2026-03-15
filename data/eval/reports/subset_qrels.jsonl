@@ -1,0 +1,8 @@
+{"query_id": "q-78908395fa484740", "gold_doc_ids": ["doc-00087ce2477b7ac0"], "supporting_doc_ids": ["doc-00087ce2477b7ac0"], "graded_relevance": {"doc-00087ce2477b7ac0": 1.0}}
+{"query_id": "q-a96479120e50e3dd", "gold_doc_ids": ["doc-0021dabe2cde23fb"], "supporting_doc_ids": ["doc-0021dabe2cde23fb"], "graded_relevance": {"doc-0021dabe2cde23fb": 1.0}}
+{"query_id": "q-04fe69448a237f90", "gold_doc_ids": ["doc-048e13da6f24c6bc"], "supporting_doc_ids": ["doc-048e13da6f24c6bc"], "graded_relevance": {"doc-048e13da6f24c6bc": 1.0}}
+{"query_id": "q-375741808505263f", "gold_doc_ids": ["doc-06e723afb433e2db"], "supporting_doc_ids": ["doc-06e723afb433e2db"], "graded_relevance": {"doc-06e723afb433e2db": 1.0}}
+{"query_id": "q-02c3dd54522d56e2", "gold_doc_ids": ["doc-00087ce2477b7ac0"], "supporting_doc_ids": ["doc-00087ce2477b7ac0"], "graded_relevance": {"doc-00087ce2477b7ac0": 1.0}}
+{"query_id": "q-25cfe6a8e3233956", "gold_doc_ids": ["doc-0021dabe2cde23fb"], "supporting_doc_ids": ["doc-0021dabe2cde23fb"], "graded_relevance": {"doc-0021dabe2cde23fb": 1.0}}
+{"query_id": "q-a4f980a2c961abc9", "gold_doc_ids": ["doc-3e49062eed9722a7", "doc-41aedf3b348ca0b0"], "supporting_doc_ids": ["doc-3e49062eed9722a7", "doc-41aedf3b348ca0b0"], "graded_relevance": {"doc-3e49062eed9722a7": 1.0, "doc-41aedf3b348ca0b0": 1.0}}
+{"query_id": "q-bebddced852b9474", "gold_doc_ids": ["doc-023724f897bc6d68", "doc-0276c6d29ebfb4c8"], "supporting_doc_ids": ["doc-023724f897bc6d68", "doc-0276c6d29ebfb4c8"], "graded_relevance": {"doc-023724f897bc6d68": 1.0, "doc-0276c6d29ebfb4c8": 1.0}}

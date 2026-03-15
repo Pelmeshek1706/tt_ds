@@ -1,0 +1,38 @@
+flowchart TB
+    A["SearchRequest"] --> B["Pydantic validators<br/>normalize keywords<br/>normalize parent_doc_ids<br/>parse ISO dates"]
+    B --> C["route_search_mode()<br/>query_type + lexical cues + filters + use_chunks"]
+
+    C --> D["BM25"]
+    C --> E["Dense"]
+    C --> F["Hybrid"]
+    C --> G["Chunk"]
+    C --> H["Multi-hop"]
+
+    D --> D1["tokenize_for_bm25()<br/>lexical_normalize()"]
+    D1 --> D2["BM25Index.search()<br/>title/body weighting + metadata filters"]
+    D2 --> Z["SearchResponse"]
+
+    E --> E1["SentenceTransformersTextEmbedder<br/>prefix=query: + normalized vectors"]
+    E1 --> E2["QdrantEmbeddingRetriever<br/>filters on category/date/keywords"]
+    E2 --> E3["SentenceTransformersSimilarityRanker"]
+    E3 --> Z
+
+    F --> F1["Dense query embedding"]
+    F --> F2["Sparse query embedding"]
+    F1 --> F3["QdrantHybridRetriever"]
+    F2 --> F3
+    F3 --> F4["Cross-encoder reranker"]
+    F4 --> Z
+
+    G --> G1["Chunk collection retrieval"]
+    G1 --> G2["Rerank"]
+    G2 --> G3["limit_hits_per_parent()"]
+    G3 --> Z
+
+    H --> H1["Article stage<br/>bm25 / dense / hybrid"]
+    H1 --> H2["Top-N parent docs"]
+    H2 --> H3["Chunk stage restricted to parent_doc_ids"]
+    H3 --> H4["limit_documents_per_parent()"]
+    H4 --> H5["Chunk rerank"]
+    H5 --> H6["Reciprocal-style fusion<br/>article rank + chunk rank"]
+    H6 --> Z

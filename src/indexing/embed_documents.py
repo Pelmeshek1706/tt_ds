@@ -14,6 +14,8 @@ from src.common.settings import Settings, get_settings
 
 
 def infer_embedding_dim(*, settings: Settings | None = None) -> int:
+    """Probe the dense embedding model once to infer the target vector dimensionality."""
+
     settings = settings or get_settings()
     probe = SentenceTransformersTextEmbedder(
         model=settings.embedding_model,
@@ -32,6 +34,8 @@ def build_indexing_pipeline(
     settings: Settings | None = None,
     use_sparse_embeddings: bool = False,
 ) -> Pipeline:
+    """Build the Haystack indexing pipeline that embeds and writes documents to Qdrant."""
+
     settings = settings or get_settings()
     pipeline = Pipeline()
 
@@ -45,7 +49,10 @@ def build_indexing_pipeline(
     pipeline.add_component("dense_embedder", dense_embedder)
 
     if use_sparse_embeddings and settings.sparse_model:
-        sparse_embedder = SentenceTransformersSparseDocumentEmbedder(model=settings.sparse_model)
+        sparse_embedder = SentenceTransformersSparseDocumentEmbedder(
+            model=settings.sparse_model,
+            trust_remote_code=settings.sparse_trust_remote_code,
+        )
         pipeline.add_component("sparse_embedder", sparse_embedder)
         pipeline.add_component("writer", writer)
         pipeline.connect("dense_embedder.documents", "sparse_embedder.documents")
@@ -64,6 +71,8 @@ def index_documents(
     settings: Settings | None = None,
     use_sparse_embeddings: bool = False,
 ) -> int:
+    """Embed the supplied documents and upsert them into the configured Qdrant store."""
+
     settings = settings or get_settings()
     pipeline = build_indexing_pipeline(
         document_store=document_store,

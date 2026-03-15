@@ -27,6 +27,8 @@ def evaluate_retrieval(
     settings: Settings | None = None,
     retrieval_service: RetrievalService | None = None,
 ) -> dict[str, Any]:
+    """Run the legacy retrieval evaluation loop over the generated benchmark queries."""
+
     settings = settings or get_settings()
     retrieval_service = retrieval_service or get_retrieval_service()
     queries = load_jsonl(settings.eval_queries_path)
@@ -40,8 +42,10 @@ def evaluate_retrieval(
                 query=query["query"],
                 mode=query.get("mode", "auto"),
                 category=query.get("category"),
+                query_type=query.get("query_type"),
                 date_from=query.get("date_from"),
                 date_to=query.get("date_to"),
+                use_chunks=query.get("retrieval_level") == "chunk",
                 top_k=settings.top_k_retrieval,
             )
         )
@@ -70,6 +74,8 @@ def evaluate_retrieval(
 
 
 def save_retrieval_report(report: dict[str, Any], *, settings: Settings | None = None) -> Path:
+    """Persist retrieval evaluation results as JSON and CSV reports."""
+
     settings = settings or get_settings()
     settings.eval_results_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
@@ -78,3 +84,17 @@ def save_retrieval_report(report: dict[str, Any], *, settings: Settings | None =
     json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     pd.DataFrame(report["per_query"]).to_csv(csv_path, index=False)
     return json_path
+
+
+def render_retrieval_report(report: dict[str, Any]) -> str:
+    """Render retrieval evaluation metrics as a compact markdown table."""
+
+    lines = ["# Retrieval Eval", "", "| Scope | Metrics |", "| --- | --- |"]
+    summary_metrics = ", ".join(f"{name}={value:.4f}" for name, value in report.get("summary", {}).items())
+    lines.append(f"| overall | {summary_metrics} |")
+
+    for track, metrics in sorted(report.get("by_track", {}).items()):
+        metric_text = ", ".join(f"{name}={value:.4f}" for name, value in metrics.items())
+        lines.append(f"| {track} | {metric_text} |")
+
+    return "\n".join(lines)

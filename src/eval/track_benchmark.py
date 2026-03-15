@@ -126,6 +126,39 @@ def render_markdown(results: dict[str, dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def benchmark_summary(
+    *,
+    queries_path: Path,
+    qrels_path: Path,
+) -> dict[str, Any]:
+    queries = load_queries(queries_path)
+    qrel_rows = load_qrel_rows(qrels_path)
+    track_counts = defaultdict(int)
+    for query in queries:
+        track_counts[query.track] += 1
+
+    article_qrels = sum(1 for row in qrel_rows if row.level == "article")
+    chunk_qrels = sum(1 for row in qrel_rows if row.level == "chunk")
+    return {
+        "queries": len(queries),
+        "qrels": len(qrel_rows),
+        "track_counts": dict(sorted(track_counts.items())),
+        "article_qrels": article_qrels,
+        "chunk_qrels": chunk_qrels,
+    }
+
+
+def render_summary(summary: dict[str, Any]) -> str:
+    lines = ["# Track Benchmark Summary", ""]
+    lines.append(f"- Queries: {summary['queries']}")
+    lines.append(f"- Qrels: {summary['qrels']}")
+    for track, count in summary["track_counts"].items():
+        lines.append(f"- Track {track} queries: {count}")
+    lines.append(f"- Article-level qrels: {summary['article_qrels']}")
+    lines.append(f"- Chunk-level qrels: {summary['chunk_qrels']}")
+    return "\n".join(lines)
+
+
 def parse_modes(raw_modes: str) -> list[str]:
     return [mode.strip() for mode in raw_modes.split(",") if mode.strip()]
 
@@ -146,9 +179,10 @@ def search_for_query(
         top_k=top_k,
         category=filters.get("category"),
         keywords=filters.get("keywords", []),
+        query_type=query.query_type,
         date_from=date.fromisoformat(filters["date_from"]) if filters.get("date_from") else None,
         date_to=date.fromisoformat(filters["date_to"]) if filters.get("date_to") else None,
-        use_chunks=query.retrieval_level == "chunk" and request_mode not in {"multi_hop"},
+        use_chunks=query.retrieval_level == "chunk",
     )
     return retrieval_service.search(request).hits
 
@@ -193,6 +227,7 @@ def save_benchmark_report(
     *,
     settings: Settings | None = None,
     prefix: str = "retrieval_benchmark",
+    summary: dict[str, Any] | None = None,
 ) -> tuple[Path, Path]:
     settings = settings or get_settings()
     settings.eval_results_dir.mkdir(parents=True, exist_ok=True)
@@ -200,5 +235,9 @@ def save_benchmark_report(
     json_path = settings.eval_results_dir / f"{prefix}_{timestamp}.json"
     markdown_path = settings.eval_results_dir / f"{prefix}_{timestamp}.md"
     json_path.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
-    markdown_path.write_text(render_markdown(results), encoding="utf-8")
+    markdown_parts = []
+    if summary is not None:
+        markdown_parts.append(render_summary(summary))
+    markdown_parts.append(render_markdown(results))
+    markdown_path.write_text("\n\n".join(markdown_parts), encoding="utf-8")
     return json_path, markdown_path

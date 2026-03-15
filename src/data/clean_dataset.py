@@ -58,6 +58,8 @@ def _build_summary(row: pd.Series) -> str:
 
 
 def clean_articles_frame(dataframe: pd.DataFrame) -> pd.DataFrame:
+    """Normalize raw dataset rows into canonical article records for indexing and eval."""
+
     working = dataframe.copy()
 
     for column in LEAKAGE_COLUMNS | DROP_COLUMNS:

@@ -14,6 +14,8 @@ app = typer.Typer(add_completion=False)
 
 @app.command()
 def main(limit: int | None = None, total_queries: int | None = None) -> None:
+    """Build processed article/chunk corpora and regenerate the benchmark artifacts."""
+
     settings = get_settings()
     setup_logging(settings.log_level)
 

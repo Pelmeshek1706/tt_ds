@@ -1,0 +1,20 @@
+flowchart TB
+    A["Hugging Face dataset<br/>simecek/czech_news"] --> B["load_source_dataframe()<br/>src/data/load_dataset.py"]
+    B --> C["clean_articles_frame()<br/>drop leakage columns<br/>normalize whitespace<br/>parse date<br/>build doc_id/summary/full_text"]
+    C --> D["articles.parquet"]
+    C --> E["build_chunks_frame()<br/>word-based sliding window<br/>chunk_size=380<br/>overlap=60"]
+    E --> F["chunks.parquet"]
+
+    D --> G["build_article_documents()<br/>Haystack Document(content=full_text, meta=article fields)"]
+    F --> H["build_chunk_documents()<br/>Haystack Document(content=full_text, meta=chunk + parent fields)"]
+
+    G --> I["build_indexing_pipeline()<br/>dense embedder (E5-small)"]
+    H --> J["build_indexing_pipeline()<br/>dense + sparse embedder"]
+    I --> K["DocumentWriter"]
+    J --> K
+    K --> L["Qdrant article collection<br/>dense vectors + sparse vectors + payload indexes"]
+    K --> M["Qdrant chunk collection<br/>dense vectors + sparse vectors + payload indexes"]
+
+    N["Payload indexes"] --> L
+    N --> M
+    N["doc_id, category, category_unclean,<br/>keywords, date_ts, source_domain, search_text"]

@@ -78,7 +78,7 @@ def test_evaluate_chunk_query_counts_support_docs() -> None:
 
 class _FakeRetrievalService:
     def search(self, request: SearchRequest) -> SearchResponse:
-        hits = [_make_hit(doc_id="doc-1")] if request.mode == "dense" else [_make_hit(doc_id="doc-x")]
+        hits = [_make_hit(doc_id="doc-1")] if request.mode in {"bm25", "dense"} else [_make_hit(doc_id="doc-x")]
         return SearchResponse(
             query=request.query,
             mode_requested=request.mode,
@@ -132,9 +132,10 @@ def test_benchmark_retrieval_modes_compares_methods(tmp_path: Path) -> None:
         queries_path=queries_path,
         qrels_path=qrels_path,
         retrieval_service=_FakeRetrievalService(),
-        modes=["dense", "keyword"],
+        modes=["bm25", "dense", "hybrid"],
         top_k=10,
     )
 
+    assert results["bm25"]["overall"]["Recall@10"] == 1.0
     assert results["dense"]["overall"]["Recall@10"] == 1.0
-    assert results["keyword"]["overall"]["Recall@10"] == 0.0
+    assert results["hybrid"]["overall"]["Recall@10"] == 0.0

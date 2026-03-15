@@ -1,0 +1,25 @@
+flowchart TB
+    A["build_eval_dataset()"] --> B["Track A<br/>keyword retrieval"]
+    A --> C["Track B<br/>semantic / paraphrase retrieval"]
+    A --> D["Track C<br/>metadata-aware retrieval"]
+    A --> E["Track D<br/>multi-hop / evidence retrieval"]
+
+    B --> B1["Query source<br/>lexical anchor terms from article"]
+    B --> B2["Level<br/>article"]
+    B --> B3["Expected tool<br/>search_keyword"]
+    B --> B4["Metrics<br/>Recall@10, MRR, nDCG@10"]
+
+    C --> C1["Query source<br/>semantic templates from title/summary anchors"]
+    C --> C2["Level<br/>article"]
+    C --> C3["Expected tool<br/>search_hybrid"]
+    C --> C4["Metrics<br/>Recall@10, MRR, nDCG@10"]
+
+    D --> D1["Query source<br/>category + month window + anchor term"]
+    D --> D2["Level<br/>article"]
+    D --> D3["Expected tool<br/>search_with_filters"]
+    D --> D4["Metrics<br/>Recall@10, MRR, nDCG@10, FilterCompliance@10"]
+
+    E --> E1["Query source<br/>shared anchor across related docs"]
+    E --> E2["Level<br/>chunk when gold evidence exists"]
+    E --> E3["Expected tool<br/>search_multi_hop"]
+    E --> E4["Metrics<br/>SupportDocRecall@10, ChunkRecall@10,<br/>AllSupportDocsFound@10, MRR"]

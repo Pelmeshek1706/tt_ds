@@ -11,6 +11,8 @@ def build_chunks_frame(
     *,
     settings: Settings | None = None,
 ) -> pd.DataFrame:
+    """Split article bodies into overlapping chunk records while preserving parent metadata."""
+
     settings = settings or get_settings()
     rows: list[dict[str, object]] = []
 

@@ -16,6 +16,8 @@ def load_source_dataset(
     split: str | None = None,
     limit: int | None = None,
 ) -> Dataset:
+    """Load the configured Hugging Face dataset split with an optional row cap."""
+
     settings = settings or get_settings()
     dataset = load_dataset(
         settings.hf_dataset,
@@ -34,6 +36,8 @@ def load_source_dataframe(
     split: str | None = None,
     limit: int | None = None,
 ) -> pd.DataFrame:
+    """Materialize the configured dataset split as a pandas DataFrame."""
+
     dataset = load_source_dataset(settings=settings, split=split, limit=limit)
     dataframe = dataset.to_pandas()
     return dataframe
@@ -44,6 +48,8 @@ def persist_raw_dataset(
     *,
     settings: Settings | None = None,
 ) -> None:
+    """Persist the raw dataset snapshot before normalization for reproducibility."""
+
     settings = settings or get_settings()
     dataframe.to_parquet(settings.raw_dataset_path, index=False)
     LOGGER.info("Saved raw dataset to %s", settings.raw_dataset_path)

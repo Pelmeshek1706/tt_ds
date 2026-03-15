@@ -14,6 +14,8 @@ app = typer.Typer(add_completion=False)
 
 @app.command()
 def main(index_chunks: bool = True) -> None:
+    """Embed processed corpora and upsert article/chunk collections into Qdrant."""
+
     settings = get_settings()
     setup_logging(settings.log_level)
 

@@ -11,6 +11,8 @@ from src.indexing.embed_documents import infer_embedding_dim
 
 
 def build_payload_indexes() -> list[dict[str, object]]:
+    """Return Qdrant payload indexes required for filtering and text matching."""
+
     return [
         {
             "field_name": "doc_id",
@@ -63,6 +65,8 @@ def create_document_store(
     use_sparse_embeddings: bool = False,
     recreate_index: bool | None = None,
 ) -> QdrantDocumentStore:
+    """Create a Qdrant document store configured for the current dense/sparse setup."""
+
     settings = settings or get_settings()
     embedding_dim = infer_embedding_dim(settings=settings)
     api_key = Secret.from_token(settings.qdrant_api_key) if settings.qdrant_api_key else None
@@ -90,6 +94,8 @@ def create_document_store(
 
 @lru_cache(maxsize=4)
 def get_article_store(*, use_sparse_embeddings: bool = False) -> QdrantDocumentStore:
+    """Return a cached document store for the article collection."""
+
     settings = get_settings()
     return create_document_store(
         collection_name=settings.qdrant_collection_articles,
@@ -100,6 +106,8 @@ def get_article_store(*, use_sparse_embeddings: bool = False) -> QdrantDocumentS
 
 @lru_cache(maxsize=4)
 def get_chunk_store(*, use_sparse_embeddings: bool = False) -> QdrantDocumentStore:
+    """Return a cached document store for the chunk collection."""
+
     settings = get_settings()
     return create_document_store(
         collection_name=settings.qdrant_collection_chunks,

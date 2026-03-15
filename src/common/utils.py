@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Iterable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from dateutil import parser
 
@@ -43,13 +43,23 @@ def join_text_fields(*parts: str | None) -> str:
     return "\n\n".join(cleaned)
 
 
-def parse_datetime(value: str | None) -> datetime | None:
-    if not value:
+def parse_datetime(value: object) -> datetime | None:
+    if value is None:
         return None
-    try:
-        parsed = parser.parse(value)
-    except (ValueError, TypeError, OverflowError):
-        return None
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, date):
+        parsed = datetime(value.year, value.month, value.day, tzinfo=UTC)
+    elif hasattr(value, "to_pydatetime"):
+        parsed = value.to_pydatetime()
+    else:
+        text = str(value).strip()
+        if not text:
+            return None
+        try:
+            parsed = parser.parse(text)
+        except (ValueError, TypeError, OverflowError):
+            return None
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=UTC)
     return parsed.astimezone(UTC)

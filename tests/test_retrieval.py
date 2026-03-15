@@ -1,19 +1,37 @@
 from __future__ import annotations
 
+from src.common.settings import Settings
 from src.eval.metrics import mrr_at_k, ndcg_at_k, precision_at_k, recall_at_k
+from src.retrieval.lexical import lexical_normalize, tokenize_for_bm25
 from src.retrieval.query_router import route_search_mode
-from src.retrieval.schemas import SearchRequest
+from src.retrieval.ranking import limit_hits_per_parent
+from src.retrieval.schemas import SearchHit, SearchRequest
 
 
 def test_query_router_prefers_keyword_for_explicit_terms() -> None:
     request = SearchRequest(query='"Citibank" OKD Ostrava', mode="auto")
     mode = route_search_mode(request)
-    assert mode in {"keyword", "hybrid"}
+    assert mode == "bm25"
+
+
+def test_query_router_prefers_bm25_for_short_keyword_queries() -> None:
+    request = SearchRequest(query="citibank okd pohledavky", mode="auto")
+    assert route_search_mode(request) == "bm25"
 
 
 def test_query_router_detects_multi_hop() -> None:
     request = SearchRequest(query="Porovnej Skodu vs Hyundai na ceskem trhu", mode="auto")
     assert route_search_mode(request) == "multi_hop"
+
+
+def test_query_router_prefers_hybrid_for_semantic_queries_when_sparse_enabled() -> None:
+    request = SearchRequest(query="Ktera zprava vysvetluje rust inflace", mode="auto", query_type="semantic")
+    settings = Settings(
+        ENABLE_HYBRID=True,
+        SPARSE_MODEL="opensearch-project/opensearch-neural-sparse-encoding-multilingual-v1",
+    )
+
+    assert route_search_mode(request, settings=settings) == "hybrid"
 
 
 def test_metrics_compute_expected_values() -> None:
@@ -25,3 +43,20 @@ def test_metrics_compute_expected_values() -> None:
     assert precision_at_k(retrieved, gold, 2) == 0.5
     assert mrr_at_k(retrieved, gold, 3) == 0.5
     assert 0.0 < ndcg_at_k(retrieved, relevance, 3) <= 1.0
+
+
+def test_lexical_normalization_and_tokenization() -> None:
+    assert lexical_normalize("Praha, inflace!") == "praha inflace"
+    assert tokenize_for_bm25("Český hokej slaví") == ["český", "hokej", "slaví"]
+
+
+def test_limit_hits_per_parent_diversifies_chunk_results() -> None:
+    hits = [
+        SearchHit(doc_id="doc-1", parent_doc_id="doc-1", score=1.0, rank=1, title="a", summary="", snippet=""),
+        SearchHit(doc_id="doc-1", parent_doc_id="doc-1", score=0.9, rank=2, title="b", summary="", snippet=""),
+        SearchHit(doc_id="doc-2", parent_doc_id="doc-2", score=0.8, rank=3, title="c", summary="", snippet=""),
+    ]
+
+    limited = limit_hits_per_parent(hits, max_per_parent=1, top_k=10)
+
+    assert [hit.parent_doc_id for hit in limited] == ["doc-1", "doc-2"]

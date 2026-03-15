@@ -8,8 +8,12 @@ import yaml
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+DEFAULT_SPARSE_MODEL = "opensearch-project/opensearch-neural-sparse-encoding-multilingual-v1"
+
 
 class Settings(BaseSettings):
+    """Central application configuration loaded from environment variables."""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -34,11 +38,16 @@ class Settings(BaseSettings):
     qdrant_recreate_collections: bool = False
     qdrant_prefer_grpc: bool = False
 
-    embedding_model: str = "intfloat/multilingual-e5-large"
-    sparse_model: str | None = None
-    reranker_model: str = "BAAI/bge-reranker-v2-m3"
+    embedding_model: str = "intfloat/multilingual-e5-small"
+    sparse_model: str | None = DEFAULT_SPARSE_MODEL
+    sparse_trust_remote_code: bool = True
+    reranker_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
     article_embed_prefix: str = "passage: "
     query_embed_prefix: str = "query: "
+    bm25_title_weight: float = 2.5
+    bm25_body_weight: float = 1.0
+    bm25_k1: float = 1.5
+    bm25_b: float = 0.75
 
     lmstudio_base_url: str = "http://localhost:1234/v1"
     lmstudio_api_key: str = "lm-studio"
@@ -55,9 +64,16 @@ class Settings(BaseSettings):
 
     top_k_retrieval: int = 20
     top_k_rerank: int = 5
-    enable_hybrid: bool = False
+    enable_hybrid: bool = True
     enable_chunks: bool = True
-    default_eval_queries: int = 160
+    default_eval_queries: int = 96
+    article_candidate_top_k: int = 50
+    chunk_candidate_top_k: int = 100
+    multi_hop_article_top_k: int = 24
+    multi_hop_chunk_pool_limit: int = 120
+    multi_hop_candidate_chunks_per_parent: int = 3
+    multi_hop_final_chunks_per_parent: int = 1
+    multi_hop_fusion_k: int = 60
     chunk_size_words: int = 380
     chunk_overlap_words: int = 60
 
@@ -73,6 +89,12 @@ class Settings(BaseSettings):
         if isinstance(value, list):
             return [str(item).strip() for item in value if str(item).strip()]
         return [str(value).strip()]
+
+    @field_validator("sparse_model", mode="before")
+    @classmethod
+    def _normalize_sparse_model(cls, value: object) -> str:
+        normalized = str(value or "").strip()
+        return normalized or DEFAULT_SPARSE_MODEL
 
     @property
     def raw_dataset_path(self) -> Path:
@@ -125,6 +147,8 @@ class Settings(BaseSettings):
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
+    """Return a cached settings object and ensure required directories exist."""
+
     settings = Settings()
     settings.ensure_directories()
     return settings

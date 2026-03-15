@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from src.common.utils import parse_datetime
 from src.data.build_chunks import build_chunks_frame
 from src.data.build_documents import build_article_documents
 from src.data.clean_dataset import clean_articles_frame
@@ -92,3 +93,10 @@ def test_build_article_documents_converts_numpy_metadata_to_jsonable() -> None:
 
     assert documents[0].meta["keywords"] == ["ekonomika", "praha"]
     assert documents[0].meta["category"] == 5
+
+
+def test_parse_datetime_accepts_pandas_timestamp() -> None:
+    parsed = parse_datetime(pd.Timestamp("2024-01-02"))
+
+    assert parsed is not None
+    assert parsed.isoformat().startswith("2024-01-02T00:00:00")

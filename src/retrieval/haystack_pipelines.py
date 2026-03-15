@@ -22,18 +22,23 @@ def _build_ranker(settings: Settings) -> SentenceTransformersSimilarityRanker:
     ranker = SentenceTransformersSimilarityRanker(
         model=settings.reranker_model,
         top_k=settings.top_k_rerank,
+        batch_size=4,
     )
     ranker.warm_up()
     return ranker
 
 
 class RetrievalPipelines:
+    """Lazily constructed Haystack pipelines for dense, sparse, and hybrid retrieval."""
+
     def __init__(self, document_store: QdrantDocumentStore, *, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
         self.document_store = document_store
 
     @cached_property
     def dense(self) -> Pipeline:
+        """Dense retrieve-then-rerank pipeline over a Qdrant collection."""
+
         pipeline = Pipeline()
         embedder = SentenceTransformersTextEmbedder(
             model=self.settings.embedding_model,
@@ -57,11 +62,16 @@ class RetrievalPipelines:
 
     @cached_property
     def sparse(self) -> Pipeline | None:
+        """Sparse retrieve-then-rerank pipeline when a sparse encoder is configured."""
+
         if not self.settings.sparse_model:
             return None
 
         pipeline = Pipeline()
-        embedder = SentenceTransformersSparseTextEmbedder(model=self.settings.sparse_model)
+        embedder = SentenceTransformersSparseTextEmbedder(
+            model=self.settings.sparse_model,
+            trust_remote_code=self.settings.sparse_trust_remote_code,
+        )
         embedder.warm_up()
 
         retriever = QdrantSparseEmbeddingRetriever(
@@ -79,6 +89,8 @@ class RetrievalPipelines:
 
     @cached_property
     def hybrid(self) -> Pipeline | None:
+        """Hybrid dense+sparse retrieve-then-rerank pipeline backed by Qdrant fusion."""
+
         if not self.settings.sparse_model:
             return None
 
@@ -88,7 +100,10 @@ class RetrievalPipelines:
             prefix=self.settings.query_embed_prefix,
             normalize_embeddings=True,
         )
-        sparse_embedder = SentenceTransformersSparseTextEmbedder(model=self.settings.sparse_model)
+        sparse_embedder = SentenceTransformersSparseTextEmbedder(
+            model=self.settings.sparse_model,
+            trust_remote_code=self.settings.sparse_trust_remote_code,
+        )
         dense_embedder.warm_up()
         sparse_embedder.warm_up()
 
