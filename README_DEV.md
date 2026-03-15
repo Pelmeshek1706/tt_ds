@@ -224,6 +224,21 @@ flowchart TB
     H6 --> Z
 ```
 
+## Agent-Assisted Search Example
+
+The retrieval agent is intentionally thin: it inspects the query, chooses a retrieval tool, and then synthesizes the final answer from retrieved evidence. The screenshot-style trace below shows a live `agent.answer` run for the query `Citibank OKD pohledavky`.
+
+In this run:
+
+- the root run is `agent.answer`,
+- the agent selects `search_keyword`,
+- the retrieval subrun is `retrieval.search`,
+- the final answer is built from cited retrieved documents rather than free-form generation.
+
+Representative trace snapshot:
+
+![Representative LangSmith trace for agent-assisted document search](docs/images/agent-trace.png)
+
 ## Track-by-Track Benchmark Design
 
 The benchmark is generated in `build_eval_dataset()` and scored in `track_benchmark.py`.
@@ -464,4 +479,3 @@ This is not inherently wrong, but it means the current sparse+dense configuratio
 5. `src/eval/build_qrels.py`
 6. `src/eval/track_benchmark.py`
 7. `src/agent/*`
-
